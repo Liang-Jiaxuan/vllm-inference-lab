@@ -1,0 +1,18 @@
+跑完后另一次加载同一模型，只核对 generation_config，不重新计时。
+
+generation_config.json 与加载后的属性：
+- transformers_version 属性：4.37.0
+- to_dict() 里的 transformers_version：4.52.4
+- do_sample：true
+- repetition_penalty：1.1
+
+传入 generate 的 GenerationConfig：do_sample=false，max_new_tokens=100。
+_prepare_generation_config 之后实际生效：
+- do_sample：false
+- max_new_tokens：100
+- repetition_penalty：1.0
+- temperature：1.0
+- top_k：50
+- top_p：1.0
+
+属性 transformers_version 是 4.37.0，低于 4.50.0，所以这次没有把模型 generation_config 里仍等于全局默认值的字段改成模型自己的默认值。只补了 bos、eos、pad。

@@ -1,0 +1,12 @@
+这次离线 vLLM 引擎启动日志摘录。模型路径已去掉。
+
+dtype=torch.float16
+max_seq_len=2048
+enforce_eager=True
+enable_prefix_caching=True
+max_num_batched_tokens=8192
+GPU KV cache size: 631,856 tokens
+Available KV cache memory: 7.23 GiB
+Maximum concurrency for 2,048 tokens per request: 308.52x
+WSL pin_memory=False
+FlashInfer unavailable
