@@ -1,5 +1,5 @@
 """
-裸 prompt、response_format、guided_json 各调用一次，检查 JSON 能否解析、必选字段是否齐全、完整 schema 是否通过。
+裸 prompt、response_format、guided_json 各调用一次，检查 JSON 能否解析、必选字段是否齐全、完整 schema 是否通过，并核对手机号、股票代码、market 和日期语义。
 
 两个工具：
   - get_stock_quote：schema 含 string、enum、regex、array
@@ -11,6 +11,7 @@
   # 终端 1：bash src/vllm_lab/start_server.sh
   # 终端 2：PYTHONPATH=src python -m vllm_lab.demo_function_call
   # 或仅跑一个：PYTHONPATH=src python -m vllm_lab.demo_function_call --tool stock
+  # 显式指定 penalty：PYTHONPATH=src python -m vllm_lab.demo_function_call --repetition-penalty 1.0
 """
 
 import argparse
@@ -28,6 +29,7 @@ from openai import OpenAI
 from jsonschema import validate, ValidationError
 
 from vllm_lab.config import new_run_dir
+from vllm_lab.semantics import check_order_params, check_stock_params, semantic_ok
 
 # ── 配置 ──────────────────────────────────────────────────────────────
 client = OpenAI(api_key="EMPTY", base_url="http://localhost:8000/v1")
@@ -238,7 +240,8 @@ assert len(ORDER_TEST_CASES) == 50
 # ══════════════════════════════════════════════════════════════════════
 
 def run_one(system: str, user: str, mode: str, schema: dict,
-            max_tokens: int = 250) -> tuple[str, float]:
+            max_tokens: int = 250,
+            repetition_penalty: float | None = None) -> tuple[str, float]:
     """mode: 'raw' | 'response_format' | 'guided_json'"""
     extra = {}
     kwargs = {}
@@ -246,6 +249,8 @@ def run_one(system: str, user: str, mode: str, schema: dict,
         extra = {"guided_json": schema}
     elif mode == "response_format":
         kwargs = {"response_format": {"type": "json_object"}}
+    if repetition_penalty is not None:
+        extra["repetition_penalty"] = repetition_penalty
 
     t0 = time.time()
     resp = client.chat.completions.create(
@@ -290,32 +295,84 @@ def evaluate_output(output: str, schema: dict) -> dict:
     return r
 
 
+def semantic_checks(tool_name: str, user: str, parsed: dict | None) -> dict:
+    if tool_name == "get_stock_quote":
+        return check_stock_params(user, parsed)
+    return check_order_params(user, parsed)
+
+
+def empty_semantic_stats(tool_name: str) -> dict:
+    if tool_name == "get_stock_quote":
+        return {
+            "symbol_checked": 0, "symbol_match": 0,
+            "market_checked": 0, "market_match": 0,
+            "date_checked": 0, "date_calendar_ok": 0,
+            "schema_valid_and_semantic_ok": 0,
+        }
+    return {
+        "phone_checked": 0, "phone_match": 0,
+        "date_checked": 0, "date_calendar_ok": 0,
+        "schema_valid_and_semantic_ok": 0,
+    }
+
+
+def add_semantic_stats(stats: dict, checks: dict, schema_valid: bool) -> None:
+    for key, value in checks.items():
+        if key.endswith("_checked") and value:
+            stats[key] += 1
+        elif (key.endswith("_match") or key.endswith("_ok")) and value is True:
+            stats[key] += 1
+    if schema_valid and semantic_ok(checks):
+        stats["schema_valid_and_semantic_ok"] += 1
+
+
 def run_tool_benchmark(tool_name: str, schema: dict, system: str,
-                        cases: list[str]) -> dict:
-    """跑完一个工具的 50×3 测试，返回 stats 和示例"""
+                        cases: list[str],
+                        repetition_penalty: float | None = None) -> dict:
+    """跑完一个工具的 50×3 测试，返回 stats、失败示例和每条完整输出"""
     modes = ["raw", "response_format", "guided_json"]
-    stats = {m: {"is_json": 0, "has_required": 0, "schema_valid": 0, "total_latency": 0.0}
+    stats = {m: {"is_json": 0, "has_required": 0, "schema_valid": 0, "total_latency": 0.0,
+                 **empty_semantic_stats(tool_name)}
              for m in modes}
     fail_examples = {m: [] for m in modes}  # 保存前 3 个失败用例
+    records = []
 
     print(f"\n{'='*78}")
     print(f"  工具: {tool_name}   测试数: {len(cases)}   模式: 3")
+    if repetition_penalty is not None:
+        print(f"  repetition_penalty={repetition_penalty}")
     print(f"{'='*78}")
 
     for i, user in enumerate(cases, 1):
         if i % 10 == 0:
             print(f"  进度: {i}/{len(cases)}")
+        row = {"user": user}
         for mode in modes:
             try:
-                out, dt = run_one(system, user, mode, schema)
+                out, dt = run_one(
+                    system, user, mode, schema,
+                    repetition_penalty=repetition_penalty,
+                )
             except Exception as e:
                 out, dt = f"[REQUEST ERROR: {e}]", 0.0
             ev = evaluate_output(out, schema)
+            checks = semantic_checks(tool_name, user, ev["parsed"])
             s = stats[mode]
             s["total_latency"] += dt
             if ev["is_json"]:       s["is_json"] += 1
             if ev["has_required"]:  s["has_required"] += 1
             if ev["schema_valid"]:  s["schema_valid"] += 1
+            add_semantic_stats(s, checks, ev["schema_valid"])
+            row[mode] = {
+                "output": out,
+                "latency": dt,
+                "is_json": ev["is_json"],
+                "has_required": ev["has_required"],
+                "schema_valid": ev["schema_valid"],
+                "error": ev["error"],
+                "semantic": checks,
+                "semantic_ok": semantic_ok(checks),
+            }
             # 保存失败案例（schema 不过的前 3 个）
             if not ev["schema_valid"] and len(fail_examples[mode]) < 3:
                 fail_examples[mode].append({
@@ -323,8 +380,9 @@ def run_tool_benchmark(tool_name: str, schema: dict, system: str,
                     "output": out[:150],
                     "error": ev.get("error", "unknown"),
                 })
+        records.append(row)
 
-    return {"stats": stats, "fails": fail_examples, "n": len(cases)}
+    return {"stats": stats, "fails": fail_examples, "n": len(cases), "cases": records}
 
 
 def print_report(tool_name: str, result: dict):
@@ -352,6 +410,11 @@ def print_report(tool_name: str, result: dict):
     for mode in ["raw", "response_format", "guided_json"]:
         avg = stats[mode]["total_latency"] / n
         print(f"{avg:.3f}              ", end="")
+    print()
+    print(f"{'schema 通过且语义核对通过':<22}", end="")
+    for mode in ["raw", "response_format", "guided_json"]:
+        v = stats[mode]["schema_valid_and_semantic_ok"]
+        print(f"{v}/{n} ({100*v/n:>3.0f}%)       ", end="")
     print()
 
     print(f"\n{'─'*78}")
@@ -382,6 +445,8 @@ def main():
     parser.add_argument("--tool", choices=["stock", "order", "both"], default="both")
     parser.add_argument("--out", default=None,
                         help="结果保存路径。省略时写入 data/runs/<日期>/<时间戳>/")
+    parser.add_argument("--repetition-penalty", type=float, default=None,
+                        help="传给服务的 repetition_penalty。省略时不传，由服务默认值决定。")
     args = parser.parse_args()
 
     print("=" * 78)
@@ -393,14 +458,20 @@ def main():
 
     if args.tool in ("stock", "both"):
         t0 = time.time()
-        r = run_tool_benchmark("get_stock_quote", STOCK_SCHEMA, STOCK_SYSTEM, STOCK_TEST_CASES)
+        r = run_tool_benchmark(
+            "get_stock_quote", STOCK_SCHEMA, STOCK_SYSTEM, STOCK_TEST_CASES,
+            repetition_penalty=args.repetition_penalty,
+        )
         all_results["stock"] = r
         print_report("get_stock_quote", r)
         print(f"\n  [耗时 {time.time()-t0:.1f}s]")
 
     if args.tool in ("order", "both"):
         t0 = time.time()
-        r = run_tool_benchmark("create_order", ORDER_SCHEMA, ORDER_SYSTEM, ORDER_TEST_CASES)
+        r = run_tool_benchmark(
+            "create_order", ORDER_SCHEMA, ORDER_SYSTEM, ORDER_TEST_CASES,
+            repetition_penalty=args.repetition_penalty,
+        )
         all_results["order"] = r
         print_report("create_order", r)
         print(f"\n  [耗时 {time.time()-t0:.1f}s]")
@@ -411,22 +482,24 @@ def main():
         out_path = os.path.join(os.path.dirname(__file__), out_path)
     os.makedirs(os.path.dirname(out_path) or ".", exist_ok=True)
     # 清洗不可序列化内容
-    to_save = {}
+    to_save = {
+        "temperature": 0,
+        "max_tokens": 250,
+        "repetition_penalty": args.repetition_penalty,
+    }
     for k, v in all_results.items():
         to_save[k] = {
             "n": v["n"],
             "stats": v["stats"],
             "fails": v["fails"],
+            "cases": v["cases"],
         }
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(to_save, f, ensure_ascii=False, indent=2)
     print(f"\n详细结果已保存：{out_path}")
 
     print("\n" + "=" * 78)
-    print("  核心结论：")
-    print("    裸 prompt        — JSON 语法偶尔错 / 字段拼错 / 正则枚举不符")
-    print("    response_format  — JSON 合法率接近满分，但字段语义仍错")
-    print("    guided_json      — 100% 满足完整 schema（小模型从不可用变可靠）")
+    print("  schema 通过只说明字段格式合法。手机号、股票代码和 market 还要再做语义核对。")
     print("=" * 78)
 
 

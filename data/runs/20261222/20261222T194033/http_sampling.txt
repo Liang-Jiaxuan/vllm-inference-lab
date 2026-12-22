@@ -1,0 +1,6 @@
+644 lines, one per chat request after the probe, are in sampling_params_lines.txt.
+temperature=0.0 on every extracted line.
+repetition_penalty=1.1: 322
+repetition_penalty=1.0: 322
+guided counts: json_object 200, json_schema 200, none 222, regex 22
+max_tokens=250 lines are function_call. max_tokens=30 lines are guided_regex.

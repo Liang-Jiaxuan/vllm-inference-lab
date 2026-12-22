@@ -1,0 +1,20 @@
+这次 HTTP 服务启动摘录。模型路径已去掉。
+
+served name: qwen2.5-0.5b
+port: 8000
+max_model_len: 2048
+gpu_memory_utilization: 0.6
+dtype: float16
+enforce_eager: True
+enable_prefix_caching: True
+INFO 12-22 19:38:32 [api_server.py:1395] vLLM API server version 0.9.2
+INFO 12-22 19:38:39 [config.py:2285] Chunked prefill is enabled with max_num_batched_tokens=2048.
+WARNING 12-22 19:38:48 [interface.py:382] Using 'pin_memory=False' as WSL is detected. This may slow down the performance.
+WARNING 12-22 19:38:48 [topk_topp_sampler.py:59] FlashInfer is not available. Falling back to the PyTorch-native implementation of top-p & top-k sampling. For the best performance, please install FlashInfer.
+INFO 12-22 19:38:55 [gpu_worker.py:232] Available KV cache memory: 7.24 GiB
+INFO 12-22 19:38:55 [kv_cache_utils.py:716] GPU KV cache size: 632,800 tokens
+INFO 12-22 19:38:55 [kv_cache_utils.py:720] Maximum concurrency for 2,048 tokens per request: 308.98x
+INFO 12-22 19:38:56 [loggers.py:137] Engine 000: vllm cache_config_info with initialization after num_gpu_blocks is: 39550
+WARNING 12-22 19:38:56 [config.py:1392] Default sampling parameters have been overridden by the model's Hugging Face generation config recommended from the model creator. If this is not intended, please relaunch vLLM instance with `--generation-config vllm`.
+INFO 12-22 19:38:56 [serving_chat.py:125] Using default chat sampling params from model: {'repetition_penalty': 1.1, 'temperature': 0.7, 'top_k': 20, 'top_p': 0.8}
+INFO:     Application startup complete.

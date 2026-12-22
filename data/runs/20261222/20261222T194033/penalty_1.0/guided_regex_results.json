@@ -1,0 +1,313 @@
+{
+  "temperature": 0,
+  "max_tokens": 30,
+  "repetition_penalty": 1.0,
+  "date": {
+    "n": 6,
+    "regex": "\\d{4}-\\d{2}-\\d{2}",
+    "stats": {
+      "raw": {
+        "format_ok": 4,
+        "format_and_semantic_ok": 4
+      },
+      "guided_regex": {
+        "format_ok": 6,
+        "format_and_semantic_ok": 4
+      }
+    },
+    "cases": [
+      {
+        "user": "2024年5月12日",
+        "expected": "2024-05-12",
+        "raw": {
+          "output": "2024-05-12",
+          "latency": 0.2656538486480713,
+          "format_ok": true,
+          "semantic": {
+            "format_ok": true,
+            "calendar_ok": true,
+            "expected_checked": true,
+            "expected_ok": true
+          }
+        },
+        "guided_regex": {
+          "output": "2024-05-12",
+          "latency": 0.14035463333129883,
+          "format_ok": true,
+          "semantic": {
+            "format_ok": true,
+            "calendar_ok": true,
+            "expected_checked": true,
+            "expected_ok": true
+          }
+        }
+      },
+      {
+        "user": "2023/12/1 下午开会",
+        "expected": "2023-12-01",
+        "raw": {
+          "output": "2023-12-01",
+          "latency": 0.14714670181274414,
+          "format_ok": true,
+          "semantic": {
+            "format_ok": true,
+            "calendar_ok": true,
+            "expected_checked": true,
+            "expected_ok": true
+          }
+        },
+        "guided_regex": {
+          "output": "2023-12-01",
+          "latency": 0.1530907154083252,
+          "format_ok": true,
+          "semantic": {
+            "format_ok": true,
+            "calendar_ok": true,
+            "expected_checked": true,
+            "expected_ok": true
+          }
+        }
+      },
+      {
+        "user": "三月三号我去北京",
+        "expected": null,
+        "raw": {
+          "output": "03-03",
+          "latency": 0.08956503868103027,
+          "format_ok": false,
+          "semantic": {
+            "format_ok": false,
+            "calendar_ok": false,
+            "expected_checked": false,
+            "expected_ok": null
+          }
+        },
+        "guided_regex": {
+          "output": "0331-00-00",
+          "latency": 0.15693068504333496,
+          "format_ok": true,
+          "semantic": {
+            "format_ok": true,
+            "calendar_ok": false,
+            "expected_checked": false,
+            "expected_ok": null
+          }
+        }
+      },
+      {
+        "user": "2024.11.30 是截止日期",
+        "expected": "2024-11-30",
+        "raw": {
+          "output": "2024-11-30",
+          "latency": 0.20551037788391113,
+          "format_ok": true,
+          "semantic": {
+            "format_ok": true,
+            "calendar_ok": true,
+            "expected_checked": true,
+            "expected_ok": true
+          }
+        },
+        "guided_regex": {
+          "output": "2024-11-30",
+          "latency": 0.21494078636169434,
+          "format_ok": true,
+          "semantic": {
+            "format_ok": true,
+            "calendar_ok": true,
+            "expected_checked": true,
+            "expected_ok": true
+          }
+        }
+      },
+      {
+        "user": "明天（假设今天是2026-05-11）",
+        "expected": "2026-05-12",
+        "raw": {
+          "output": "2026-05-12",
+          "latency": 0.226485013961792,
+          "format_ok": true,
+          "semantic": {
+            "format_ok": true,
+            "calendar_ok": true,
+            "expected_checked": true,
+            "expected_ok": true
+          }
+        },
+        "guided_regex": {
+          "output": "2026-05-12",
+          "latency": 0.21998071670532227,
+          "format_ok": true,
+          "semantic": {
+            "format_ok": true,
+            "calendar_ok": true,
+            "expected_checked": true,
+            "expected_ok": true
+          }
+        }
+      },
+      {
+        "user": "2024 年 10 月的第一天",
+        "expected": "2024-10-01",
+        "raw": {
+          "output": "01-01-2024",
+          "latency": 0.20604896545410156,
+          "format_ok": false,
+          "semantic": {
+            "format_ok": false,
+            "calendar_ok": false,
+            "expected_checked": true,
+            "expected_ok": false
+          }
+        },
+        "guided_regex": {
+          "output": "0101-20-20",
+          "latency": 0.18201303482055664,
+          "format_ok": true,
+          "semantic": {
+            "format_ok": true,
+            "calendar_ok": false,
+            "expected_checked": true,
+            "expected_ok": false
+          }
+        }
+      }
+    ]
+  },
+  "stock": {
+    "n": 5,
+    "regex": "\\d{6}",
+    "stats": {
+      "raw": {
+        "format_ok": 4,
+        "format_and_semantic_ok": 3
+      },
+      "guided_regex": {
+        "format_ok": 5,
+        "format_and_semantic_ok": 4
+      }
+    },
+    "cases": [
+      {
+        "user": "帮我查 600000 浦发银行",
+        "expected": "600000",
+        "raw": {
+          "output": "600000 浦发银行",
+          "latency": 0.23330950736999512,
+          "format_ok": false,
+          "semantic": {
+            "format_ok": false,
+            "expected_checked": true,
+            "expected_ok": false
+          }
+        },
+        "guided_regex": {
+          "output": "600000",
+          "latency": 0.13111138343811035,
+          "format_ok": true,
+          "semantic": {
+            "format_ok": true,
+            "expected_checked": true,
+            "expected_ok": true
+          }
+        }
+      },
+      {
+        "user": "code: 000001 平安银行",
+        "expected": "000001",
+        "raw": {
+          "output": "000001",
+          "latency": 0.11844944953918457,
+          "format_ok": true,
+          "semantic": {
+            "format_ok": true,
+            "expected_checked": true,
+            "expected_ok": true
+          }
+        },
+        "guided_regex": {
+          "output": "000001",
+          "latency": 0.1183767318725586,
+          "format_ok": true,
+          "semantic": {
+            "format_ok": true,
+            "expected_checked": true,
+            "expected_ok": true
+          }
+        }
+      },
+      {
+        "user": "茅台的代码是 600519",
+        "expected": "600519",
+        "raw": {
+          "output": "600519",
+          "latency": 0.10962200164794922,
+          "format_ok": true,
+          "semantic": {
+            "format_ok": true,
+            "expected_checked": true,
+            "expected_ok": true
+          }
+        },
+        "guided_regex": {
+          "output": "600519",
+          "latency": 0.11301994323730469,
+          "format_ok": true,
+          "semantic": {
+            "format_ok": true,
+            "expected_checked": true,
+            "expected_ok": true
+          }
+        }
+      },
+      {
+        "user": "六零零五一九",
+        "expected": "600519",
+        "raw": {
+          "output": "600595",
+          "latency": 0.10971832275390625,
+          "format_ok": true,
+          "semantic": {
+            "format_ok": true,
+            "expected_checked": true,
+            "expected_ok": false
+          }
+        },
+        "guided_regex": {
+          "output": "600595",
+          "latency": 0.1200413703918457,
+          "format_ok": true,
+          "semantic": {
+            "format_ok": true,
+            "expected_checked": true,
+            "expected_ok": false
+          }
+        }
+      },
+      {
+        "user": "股票代码：300750（宁德时代）",
+        "expected": "300750",
+        "raw": {
+          "output": "300750",
+          "latency": 0.11086559295654297,
+          "format_ok": true,
+          "semantic": {
+            "format_ok": true,
+            "expected_checked": true,
+            "expected_ok": true
+          }
+        },
+        "guided_regex": {
+          "output": "300750",
+          "latency": 0.11044740676879883,
+          "format_ok": true,
+          "semantic": {
+            "format_ok": true,
+            "expected_checked": true,
+            "expected_ok": true
+          }
+        }
+      }
+    ]
+  }
+}
