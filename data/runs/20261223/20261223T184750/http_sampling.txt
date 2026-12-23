@@ -1,0 +1,5 @@
+1004 chat requests, including 4 warmup requests.
+temperature=0.0 on every extracted line.
+repetition_penalty=1.0 on every extracted line.
+max_tokens=100 on every extracted line.
+guided_decoding=None on every extracted line.
